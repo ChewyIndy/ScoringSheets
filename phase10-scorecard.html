@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 10 Score Card</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--ink:#171a22;--mute:#5d6475;--line:#d9dce4;--accent:#1f4fbf;--accent-ink:#fff;--good:#17703c;--warn:#9a5b00;--bad:#b3261e;--soft:#eaeefb}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2a;--ink:#eceef4;--mute:#9aa3b7;--line:#303747;--accent:#7aa2ff;--accent-ink:#0b1020;--good:#62d18f;--warn:#f0b354;--bad:#ff8a80;--soft:#232c45}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.stripe{height:8px;background:linear-gradient(90deg,#d7262e 0 25%,#1f62c9 0 50%,#2b9b4a 0 75%,#f2b705 0)}
+main{max-width:860px;margin:0 auto;padding:16px 14px 48px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:1.6rem;margin:8px 0}h2{font-size:1.1rem;margin:0 0 10px}
+section,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 14px;cursor:pointer;min-height:42px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.small{min-height:34px;padding:4px 10px;font-size:.9rem}
+button:disabled{opacity:.4;cursor:default}
+input[type=text],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-height:42px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mute{color:var(--mute);font-size:.9rem}
+.bad{color:var(--bad)}.warn{color:var(--warn)}
+.prow{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.prow input{flex:1;min-width:0}
+label.check{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}
+.standing{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.standing:first-of-type{border-top:0}
+.score{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pips{display:flex;gap:3px;margin:5px 0 3px}
+.pips i{flex:1;height:7px;border-radius:4px;background:var(--line);max-width:28px}
+.pips i.done{background:var(--good)}.pips i.cur{background:var(--accent)}
+.tag{font-size:.75rem;border:1px solid var(--line);border-radius:20px;padding:1px 8px;margin-left:6px;color:var(--mute);white-space:nowrap}
+.entry{border-top:1px solid var(--line);padding:12px 0}
+.counter{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+.step{display:flex;align-items:center;justify-content:space-between;gap:4px;background:var(--soft);border-radius:10px;padding:6px 8px;font-size:.85rem}
+.step b{min-width:20px;text-align:center}
+.step button{min-height:32px;width:32px;padding:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:center;white-space:nowrap}
+tfoot td{font-weight:700}
+.banner{background:var(--soft);border:2px solid var(--accent);text-align:center}
+.banner h2{font-size:1.5rem}
+details summary{cursor:pointer;font-weight:600}
+ol,ul{padding-left:22px}
+@media print{button,.noprint,.stripe{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<main>
+<header>
+  <h1>Phase 10 Score Card</h1>
+  <button id="newBtn" class="small" hidden>New game</button>
+</header>
+<div id="app"></div>
+
+<section class="noprint">
+<details>
+<summary>Phases, card values and rules</summary>
+<ol id="phaseList"></ol>
+<p><b>Cards left in hand:</b> 1–9 = 5 points · 10–12 = 10 points · Skip = 15 points · Wild = 25 points</p>
+<ul>
+<li>Each player is dealt 10 cards. The player left of the dealer starts, and play goes clockwise.</li>
+<li>The player who goes out scores 0 for the round. Everyone else scores the cards still in hand (cards already laid down don't count).</li>
+<li>The deal passes to the left after each round.</li>
+<li>The first player to complete Phase 10 wins. If several do so in the same round, lowest total score wins. If still tied, those players replay Phase 10 and the first to go out wins.</li>
+</ul>
+<p class="mute">Summarized from Mattel's official instruction sheet W4729.</p>
+</details>
+</section>
+</main>
+
+<script>
+"use strict";
+const PHASES=["2 sets of 3","1 set of 3 + 1 run of 4","1 set of 4 + 1 run of 4","1 run of 7","1 run of 8","1 run of 9","2 sets of 4","7 cards of one color","1 set of 5 + 1 set of 2","1 set of 5 + 1 set of 3"];
+const CARDS=[["1–9",5],["10–12",10],["Skip",15],["Wild",25]];
+const KEY="phase10-scorecard-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let game=load();
+let setup={names:["",""],mode:"standard",length:5,dealer:0};
+let draft=null;      // round being entered or edited
+let confirmNew=false;
+
+function load(){
+  try{
+    const g=JSON.parse(localStorage.getItem(KEY));
+    return g&&Array.isArray(g.names)&&Array.isArray(g.rounds)?g:null;
+  }catch(e){return null}
+}
+function save(){
+  try{game?localStorage.setItem(KEY,JSON.stringify(game)):localStorage.removeItem(KEY)}catch(e){}
+}
+
+/* All standings are recalculated from the round list, so edits stay consistent. */
+function compute(g){
+  const target=g.mode==="short"?g.length:10;
+  const players=g.names.map((name,i)=>({i,name,total:0,done:0}));
+  let winners=null,tied=null,endedAt=null;
+  for(let r=0;r<g.rounds.length;r++){
+    const rd=g.rounds[r];
+    players.forEach(p=>{
+      p.total+=rd.points[p.i];
+      if(g.mode==="ten"||rd.done[p.i]) p.done=Math.min(target,p.done+1);
+    });
+    let pool=null;
+    if(g.mode==="ten"){ if(r===9) pool=players; }
+    else{ const f=players.filter(p=>p.done>=target); if(f.length) pool=f; }
+    if(pool){
+      const low=Math.min(...pool.map(p=>p.total));
+      const best=pool.filter(p=>p.total===low).map(p=>p.i);
+      if(best.length===1||g.mode==="ten") winners=best;
+      else if(best.includes(g.tieWinner)) winners=[g.tieWinner];
+      else tied=best;
+      endedAt=r+1;
+      break;
+    }
+  }
+  return {players,target,winners,tied,endedAt,over:!!(winners||tied)};
+}
+const dealerFor=r=>(game.dealer+r)%game.names.length;
+
+function render(){
+  $("newBtn").hidden=!game;
+  $("newBtn").textContent=confirmNew?"Tap again to erase game":"New game";
+  game?renderGame():renderSetup();
+}
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  const n=setup.names.length;
+  $("app").innerHTML=`
+  <section>
+    <h2>Players</h2>
+    <p class="mute">Enter 2–6 players in clockwise seating order.</p>
+    ${setup.names.map((v,i)=>`<div class="prow">
+      <input type="radio" name="dealer" value="${i}" ${setup.dealer===i?"checked":""} title="First dealer" aria-label="Player ${i+1} deals first">
+      <input type="text" data-name="${i}" maxlength="16" placeholder="Player ${i+1}" value="${esc(v)}" aria-label="Player ${i+1} name">
+      <button data-up="${i}" ${i?"":"disabled"} aria-label="Move up">↑</button>
+      <button data-remove="${i}" ${n>2?"":"disabled"} aria-label="Remove">✕</button>
+    </div>`).join("")}
+    <div class="row"><button id="addP" ${n<6?"":"disabled"}>+ Add player</button><span class="mute">The selected circle marks the first dealer.</span></div>
+  </section>
+  <section>
+    <h2>Game type</h2>
+    <label class="check"><input type="radio" name="mode" value="standard" ${setup.mode==="standard"?"checked":""}> Standard: first to complete Phase 10</label>
+    <label class="check"><input type="radio" name="mode" value="ten" ${setup.mode==="ten"?"checked":""}> 10 rounds: everyone moves up each round, lowest score wins</label>
+    <label class="check"><input type="radio" name="mode" value="short" ${setup.mode==="short"?"checked":""}> Shorter game: play an agreed number of phases</label>
+    ${setup.mode==="short"?`<label class="row">Phases to win <select id="len">${[1,2,3,4,5,6,7,8,9].map(k=>`<option ${k===setup.length?"selected":""}>${k}</option>`).join("")}</select></label>`:""}
+  </section>
+  <p><button class="primary" id="start" style="width:100%">Start game</button></p>
+  <p class="bad" id="err" role="alert"></p>`;
+
+  const a=$("app");
+  a.querySelectorAll("[data-name]").forEach(el=>el.oninput=()=>setup.names[el.dataset.name]=el.value);
+  a.querySelectorAll("[name=dealer]").forEach(el=>el.onchange=()=>setup.dealer=+el.value);
+  a.querySelectorAll("[name=mode]").forEach(el=>el.onchange=()=>{setup.mode=el.value;render()});
+  a.querySelectorAll("[data-up]").forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.up,s=setup.names;[s[i-1],s[i]]=[s[i],s[i-1]];
+    if(setup.dealer===i)setup.dealer=i-1;else if(setup.dealer===i-1)setup.dealer=i;
+    render();
+  });
+  a.querySelectorAll("[data-remove]").forEach(el=>el.onclick=()=>{
+    const i=+el.dataset.remove;setup.names.splice(i,1);
+    if(setup.dealer>i||setup.dealer>=setup.names.length)setup.dealer=Math.max(0,setup.dealer-1);
+    render();
+  });
+  $("addP").onclick=()=>{setup.names.push("");render()};
+  if($("len"))$("len").onchange=e=>setup.length=+e.target.value;
+  $("start").onclick=()=>{
+    const names=setup.names.map((v,i)=>v.trim()||`Player ${i+1}`);
+    if(new Set(names.map(v=>v.toLowerCase())).size!==names.length){$("err").textContent="Each player needs a different name.";return}
+    game={names,mode:setup.mode,length:setup.length,dealer:setup.dealer,rounds:[],tieWinner:null};
+    draft=null;save();render();
+  };
+}
+
+/* ---------- game ---------- */
+function newDraft(index){
+  const rd=game.rounds[index];
+  const n=game.names.length;
+  return {
+    index,
+    out:rd?rd.out:null,
+    points:rd?rd.points.map(String):Array(n).fill(""),
+    done:rd?[...rd.done]:Array(n).fill(false),
+    cards:Array.from({length:n},()=>[0,0,0,0]),
+    open:Array(n).fill(false),
+    error:""
+  };
+}
+/* Phase each player was on going into round r */
+function phasesBefore(r){
+  return compute({...game,rounds:game.rounds.slice(0,r)}).players.map(p=>Math.min(p.done+1,10));
+}
+
+function renderGame(){
+  const s=compute(game);
+  const editing=draft&&draft.index<game.rounds.length;
+  if(!draft&&!s.over) draft=newDraft(game.rounds.length);
+  if(draft&&!editing&&s.over) draft=null;
+
+  const order=[...s.players].sort((a,b)=>game.mode==="ten"?a.total-b.total:(b.done-a.done||a.total-b.total));
+  if(s.winners) order.sort((a,b)=>s.winners.includes(b.i)-s.winners.includes(a.i));
+
+  let html="";
+  if(s.winners){
+    const names=s.winners.map(i=>esc(game.names[i])).join(" & ");
+    html+=`<section class="banner"><h2>🏆 ${names} ${s.winners.length>1?"tie for the win":"wins!"}</h2>
+    <div>${s.players[s.winners[0]].total} points after ${s.endedAt} round${s.endedAt>1?"s":""}</div>
+    ${s.winners.length>1?`<p class="mute">The rule sheet gives no tie-break for the 10-round game.</p>`:""}</section>`;
+  }
+  if(s.tied){
+    html+=`<section class="banner"><h2>Tie-breaker!</h2>
+    <p>Equal on points: these players replay Phase ${s.target}. Tap whoever goes out first.</p>
+    <div class="row" style="justify-content:center">${s.tied.map(i=>`<button class="primary" data-tie="${i}">${esc(game.names[i])}</button>`).join("")}</div></section>`;
+  }
+  if(s.endedAt!==null&&game.rounds.length>s.endedAt){
+    html+=`<section class="warn">After your edit, the game ends at round ${s.endedAt}. Later rounds are not counted in the standings. <button class="small" id="trim">Delete later rounds</button></section>`;
+  }
+
+  html+=`<section><h2>Standings</h2>${order.map((p,rank)=>{
+    const complete=p.done>=s.target;
+    const phase=Math.min(p.done+1,s.target);
+    const status=complete?(game.mode==="ten"?"All 10 rounds played":`Completed Phase ${s.target}`):`Phase ${phase}: ${PHASES[phase-1]}`;
+    return `<div class="standing"><b class="mute">${rank+1}</b>
+      <div><b>${esc(p.name)}</b>${!s.over&&dealerFor(game.rounds.length)===p.i?'<span class="tag">Dealer</span>':""}
+        <div class="pips" aria-hidden="true">${Array.from({length:s.target},(_,k)=>`<i class="${k<p.done?"done":k===p.done?"cur":""}"></i>`).join("")}</div>
+        <div class="mute">${status}</div></div>
+      <div class="score">${p.total}</div></div>`;
+  }).join("")}</section>`;
+
+  if(draft) html+=entryHTML();
+
+  if(game.rounds.length){
+    html+=`<section><h2>Score sheet</h2><div class="scroll"><table><thead><tr><th>Round</th>${game.names.map(n=>`<th>${esc(n)}</th>`).join("")}<th class="noprint"></th></tr></thead><tbody>
+    ${game.rounds.map((rd,r)=>{
+      const ph=phasesBefore(r);
+      return `<tr><td>${r+1}</td>${game.names.map((_,i)=>`<td>${rd.points[i]}${rd.out===i?" ★":""}<div class="mute">P${ph[i]} ${game.mode==="ten"?"":rd.done[i]?"✓":"✗"}</div></td>`).join("")}<td class="noprint"><button class="small" data-edit="${r}">Edit</button></td></tr>`;
+    }).join("")}</tbody>
+    <tfoot><tr><td>Total</td>${s.players.map(p=>`<td>${p.total}</td>`).join("")}<td class="noprint"></td></tr></tfoot></table></div>
+    <p class="mute">★ went out${game.mode==="ten"?"":" · ✓ completed the phase · ✗ did not"}</p>
+    <div class="row noprint"><button class="small" id="undo">Delete last round</button><button class="small" id="print">Print</button></div></section>`;
+  }
+  $("app").innerHTML=html;
+  bindGame();
+}
+
+function entryHTML(){
+  const r=draft.index,ph=phasesBefore(r),ten=game.mode==="ten";
+  return `<section id="entry"><h2>${r<game.rounds.length?"Edit":"Score"} round ${r+1}${ten?" of 10":""}</h2>
+  <p class="mute">Dealer: ${esc(game.names[dealerFor(r)])} · ${esc(game.names[dealerFor(r+1)])} plays first</p>
+  ${game.names.map((n,i)=>{
+    const out=draft.out===i;
+    const count=draft.cards[i].reduce((a,b)=>a+b,0);
+    return `<div class="entry">
+      <div class="row" style="justify-content:space-between"><div><b>${esc(n)}</b> <span class="mute">Phase ${ph[i]}: ${PHASES[ph[i]-1]}</span></div></div>
+      <div class="row">
+        <label class="check"><input type="radio" name="out" value="${i}" ${out?"checked":""}> Went out</label>
+        ${ten?"":`<label class="check"><input type="checkbox" data-done="${i}" ${out||draft.done[i]?"checked":""} ${out?"disabled":""}> Completed phase</label>`}
+      </div>
+      ${out?`<div class="mute">0 points${ten?"":", phase completed"}</div>`:`
+      <div class="row">
+        <input type="number" inputmode="numeric" min="0" step="5" data-pts="${i}" value="${esc(draft.points[i])}" placeholder="Points" aria-label="Points for ${esc(n)}" style="width:110px">
+        <button class="small" data-toggle="${i}" aria-expanded="${draft.open[i]}">${draft.open[i]?"Hide card counter":"Count cards"}</button>
+      </div>
+      ${draft.open[i]?`<div class="counter">${CARDS.map(([label,val],c)=>`<div class="step"><span>${label}<br><span class="mute">${val} pts</span></span>
+        <button data-card="${i},${c},-1" aria-label="Remove a ${label} card">−</button><b>${draft.cards[i][c]}</b><button data-card="${i},${c},1" aria-label="Add a ${label} card">+</button></div>`).join("")}</div>
+        ${count>10?`<div class="warn">${count} cards counted. A hand normally holds 10 or fewer.</div>`:""}`:""}`}
+    </div>`;
+  }).join("")}
+  <p class="bad" role="alert">${esc(draft.error)}</p>
+  <div class="row"><button class="primary" id="saveRound">Save round</button>${r<game.rounds.length?'<button id="cancel">Cancel</button>':""}</div></section>`;
+}
+
+/* Re-render without losing scroll position */
+function refresh(){const y=scrollY;render();scrollTo(0,y)}
+
+function bindGame(){
+  const a=$("app");
+  const on=(sel,ev,fn)=>a.querySelectorAll(sel).forEach(el=>el[ev]=()=>fn(el));
+  on("[name=out]","onchange",el=>{draft.out=+el.value;draft.error="";refresh()});
+  on("[data-done]","onchange",el=>draft.done[el.dataset.done]=el.checked);
+  on("[data-pts]","oninput",el=>draft.points[el.dataset.pts]=el.value);
+  on("[data-toggle]","onclick",el=>{const i=+el.dataset.toggle;draft.open[i]=!draft.open[i];refresh()});
+  on("[data-card]","onclick",el=>{
+    const [i,c,d]=el.dataset.card.split(",").map(Number);
+    draft.cards[i][c]=Math.max(0,draft.cards[i][c]+d);
+    draft.points[i]=String(draft.cards[i].reduce((t,q,k)=>t+q*CARDS[k][1],0));
+    refresh();
+  });
+  on("[data-edit]","onclick",el=>{draft=newDraft(+el.dataset.edit);render();$("entry").scrollIntoView()});
+  on("[data-tie]","onclick",el=>{game.tieWinner=+el.dataset.tie;save();render();scrollTo(0,0)});
+  on("#cancel","onclick",()=>{draft=null;refresh()});
+  on("#saveRound","onclick",saveRound);
+  on("#undo","onclick",el=>{
+    if(!el.dataset.sure){el.dataset.sure=1;el.textContent="Tap again to delete";return}
+    game.rounds.pop();game.tieWinner=null;draft=null;save();refresh();
+  });
+  on("#trim","onclick",()=>{game.rounds.length=compute(game).endedAt;draft=null;save();refresh()});
+  on("#print","onclick",()=>window.print());
+}
+
+function saveRound(){
+  const fail=m=>{draft.error=m;refresh()};
+  if(draft.out===null) return fail("Choose the player who went out.");
+  const points=[];
+  for(let i=0;i<game.names.length;i++){
+    if(i===draft.out){points.push(0);continue}
+    const v=Number(draft.points[i]);
+    if(draft.points[i]===""||!Number.isInteger(v)||v<5||v%5) return fail(`Enter points for ${game.names[i]}: at least 5, in steps of 5.`);
+    points.push(v);
+  }
+  const done=game.names.map((_,i)=>i===draft.out||draft.done[i]);
+  game.rounds[draft.index]={out:draft.out,points,done};
+  game.tieWinner=null;
+  draft=null;save();render();scrollTo(0,0);
+}
+
+$("newBtn").onclick=()=>{
+  if(!confirmNew){confirmNew=true;render();setTimeout(()=>{if(confirmNew){confirmNew=false;$("newBtn").textContent="New game"}},4000);return}
+  confirmNew=false;
+  setup={names:[...game.names],mode:game.mode,length:game.length,dealer:game.dealer};
+  game=null;draft=null;save();render();
+};
+$("phaseList").innerHTML=PHASES.map(p=>`<li>${p}</li>`).join("");
+render();
+</script>
+</body>
+</html>
