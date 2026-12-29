@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pass the Pigs Scoresheet</title>
+<meta name="claude:search" content="A scoring sheet for the dice game Pass the Pigs. Add players, enter how each pig landed, bank or lose turn points, track Oinkers, Piggybacks and the optional Hog Call rule, and see who reaches 100 first. Styled like a Victorian ledger with pink accents.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bevan&family=Karla:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f6ecee;--card:#fffafb;--ink:#2a1a20;--mute:#7b6269;--line:#e3cdd3;--pink:#f2a9ba;--rose:#b8304f;--onrose:#fff;--good:#2f7a4d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1418;--card:#2a1d23;--ink:#f6e6ea;--mute:#b79aa3;--line:#4a343c;--pink:#7a3447;--rose:#f07a96;--onrose:#2a0f18;--good:#6fcf97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1418;--card:#2a1d23;--ink:#f6e6ea;--mute:#b79aa3;--line:#4a343c;--pink:#7a3447;--rose:#f07a96;--onrose:#2a0f18;--good:#6fcf97;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Karla,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1,h2{font-family:Bevan,Georgia,serif;font-weight:400;margin:0}
+h1{font-size:2rem;line-height:1.1}
+h2{font-size:1.15rem;margin-bottom:8px}
+.sub{color:var(--mute);margin:4px 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:40px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
+button.pri{background:var(--rose);color:var(--onrose);border-color:var(--rose);font-weight:700}
+button.warn{border-color:var(--rose);color:var(--rose)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;min-height:40px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.pl{border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--card)}
+.pl.cur{border-color:var(--rose)}
+.pl.out{opacity:.5}
+.pl .n{font-weight:700;overflow-wrap:anywhere}
+.pl .s{font:400 2.4rem/1 Bevan,Georgia,serif}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rose)}
+.need{font-weight:700;margin-top:6px;font-size:.95rem}
+.tag{font-size:.85rem;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.chips button{min-height:44px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px}
+.chips .fig{height:34px;width:auto}
+.chips button[aria-pressed="true"]{background:var(--pink);border-color:var(--rose);font-weight:700}
+.read{font-size:1.1rem;font-weight:700;min-height:1.6em}
+.turn{font:400 2rem/1 Bevan,Georgia,serif}
+.win{background:var(--rose);color:var(--onrose);border-radius:10px;padding:14px;margin-bottom:14px;font-weight:700;font-size:1.2rem}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:340px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:700}
+td small{display:block;color:var(--mute)}
+.neg{color:var(--rose)}.pos{color:var(--good)}
+details summary{cursor:pointer;font-weight:700;min-height:32px}
+.ref td:last-child{text-align:right;font-weight:700}
+.ref td{vertical-align:middle}.ref td:first-child{width:1%;white-space:nowrap}
+.fig{height:46px;width:auto;overflow:visible;display:block;color:var(--ink)}
+.pb{fill:#f6a6b8;stroke:#5a2230;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.pd{fill:#3a1620;stroke:none}
+.pt{fill:none;stroke:#5a2230;stroke-width:1.8;stroke-linecap:round}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .3s}}
+</style>
+</head>
+<body>
+<main>
+<h1>Pass the Pigs</h1>
+<p class="sub">Scoresheet for 2 or more players. First to 100 wins.</p>
+<div id="app"></div>
+</main>
+<script>
+var KEY='ptp-scoresheet-v1';
+var PIGS=[['R','Right side',0],['L','Left side (dot)',0],['T','Trotter',5],['Z','Razorback',5],['S','Snouter',10],['J','Leaning Jowler',15]];
+var NAME={R:'Right side',L:'Left side',T:'Trotter',Z:'Razorback',S:'Snouter',J:'Leaning Jowler'};
+var DBL={T:'Double Trotter',Z:'Double Razorback',S:'Double Snouter',J:'Double Leaning Jowler'};
+var VAL={R:0,L:0,T:5,Z:5,S:10,J:15};
+var S={players:[],cur:0,turn:0,hog:null,ui:{a:null,b:null,pa:null,pb:null,hogOn:false,caller:0,names:['','']},hist:[],winner:null};
+
+function load(){try{var d=localStorage.getItem(KEY);if(d){var o=JSON.parse(d);if(o&&o.players)S=o;}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function snap(){S.hist.push(JSON.stringify({players:S.players,cur:S.cur,turn:S.turn,winner:S.winner}));if(S.hist.length>200)S.hist.shift();}
+function undo(){if(!S.hist.length)return;var o=JSON.parse(S.hist.pop());S.players=o.players;S.cur=o.cur;S.turn=o.turn;S.winner=o.winner;draw();}
+function isSide(k){return k==='R'||k==='L';}
+function evalRoll(a,b){
+  if(!a||!b)return null;
+  if(isSide(a)&&isSide(b))return a===b?{pts:1,name:'Sider'}:{pts:0,name:'Pig Out',out:true};
+  if(isSide(a)||isSide(b)){var p=isSide(a)?b:a;return {pts:VAL[p],name:NAME[p]};}
+  if(a===b)return {pts:VAL[a]*4,name:DBL[a]};
+  return {pts:VAL[a]+VAL[b],name:'Mixed Combo: '+NAME[a]+' + '+NAME[b]};
+}
+function norm(a,b){
+  if(isSide(a)&&isSide(b))return [a,b].sort().join('');
+  var f=function(k){return isSide(k)?'s':k;};
+  return [f(a),f(b)].sort().join('');
+}
+function active(){return S.players.filter(function(p){return !p.out;});}
+function nextIdx(from){
+  var n=S.players.length;
+  for(var i=1;i<=n;i++){var j=(from+i)%n;if(!S.players[j].out)return j;}
+  return from;
+}
+function log(p,txt,delta,k){p.log.push({t:txt,d:delta,s:p.score,k:k});}
+function checkWin(p){if(!S.winner&&p.score>=100)S.winner=S.players.indexOf(p);}
+function endTurn(){S.turn=0;S.cur=nextIdx(S.cur);S.ui.a=S.ui.b=S.ui.pa=S.ui.pb=null;}
+function clamp(v){return Math.max(0,v);}
+
+function addPlayer(){
+  var el=document.getElementById('newname');var v=el.value.trim();
+  if(!v)return;snap();
+  S.players.push({name:v,score:0,out:false,log:[]});draw();
+  setTimeout(function(){var e=document.getElementById('newname');if(e)e.focus();},0);
+}
+function removePlayer(i){
+  snap();S.players.splice(i,1);S.cur=0;S.turn=0;S.winner=null;draw();
+}
+function resetGame(){
+  if(!confirm_()){return;}
+  S.players.forEach(function(p){p.score=0;p.out=false;p.log=[];});
+  S.cur=0;S.turn=0;S.winner=null;S.hist=[];S.ui.a=S.ui.b=S.ui.pa=S.ui.pb=null;draw();
+}
+var armed=false;
+function confirm_(){ // two-tap confirmation, built into the page
+  if(armed){armed=false;return true;}
+  armed=true;draw();setTimeout(function(){if(armed){armed=false;draw();}},4000);return false;
+}
+function pick(w,k){S.ui[w]=S.ui[w]===k?null:k;draw();}
+
+function addRoll(){
+  var u=S.ui,p=S.players[S.cur],r=evalRoll(u.a,u.b);
+  if(!r)return;
+  var caller=null,pred=null;
+  if(u.hogOn){
+    caller=S.players[u.caller];
+    pred=evalRoll(u.pa,u.pb);
+    if(!pred||pred.out||u.caller===S.cur)return;
+  }
+  snap();
+  if(caller){
+    var ok=!r.out&&norm(u.a,u.b)===norm(u.pa,u.pb);
+    var pts=r.out?0:r.pts;
+    var ch=ok?pts*2:pts*2;
+    if(ok){
+      var before=caller.score;caller.score+=ch;log(caller,'Hog Call hit: '+r.name,'+'+ch,'hog');
+      var pb=p.score;p.score=clamp(p.score-ch);log(p,'Lost to '+caller.name+'’s Hog Call','-'+(pb-p.score),'hog');
+      checkWin(caller);
+    }else{
+      var cb=caller.score;caller.score=clamp(caller.score-ch);log(caller,'Hog Call missed','-'+(cb-caller.score),'hog');
+      p.score+=ch;log(p,'Gained from '+caller.name+'’s missed Hog Call','+'+ch,'hog');
+      checkWin(p);
+    }
+  }
+  if(r.out){
+    log(p,'Pig Out','0','pig');endTurn();
+  }else{
+    S.turn+=r.pts;S.ui.a=S.ui.b=S.ui.pa=S.ui.pb=null;
+  }
+  S.ui.hogOn=false;
+  draw();
+}
+function bank(){
+  snap();var p=S.players[S.cur];
+  p.score+=S.turn;log(p,'Banked','+'+S.turn,'bank');checkWin(p);endTurn();draw();
+}
+function oinker(){
+  snap();var p=S.players[S.cur];
+  log(p,'Oinker','-'+p.score,'oink');p.score=0;endTurn();draw();
+}
+function piggyback(){
+  snap();var p=S.players[S.cur];
+  p.out=true;log(p,'Piggyback: out of the game','',"out");
+  if(active().length===1&&!S.winner)S.winner=S.players.indexOf(active()[0]);
+  endTurn();draw();
+}
+
+function chips(w){
+  return '<div class="chips" role="group">'+PIGS.map(function(g){
+    return '<button type="button" aria-pressed="'+(S.ui[w]===g[0])+'" onclick="pick(\''+w+'\',\''+g[0]+'\')">'+fig([g[0]],'').replace('<svg ','<svg aria-hidden="true" ')+'<span>'+g[1]+'</span></button>';
+  }).join('')+'</div>';
+}
+function needTxt(p,i){
+  if(p.out)return '';
+  var n=Math.max(0,100-p.score);
+  if(n===0)return 'At 100';
+  var t='Needs '+n;
+  if(i===S.cur&&S.winner===null&&S.turn>0){var m=Math.max(0,100-p.score-S.turn);t+=m===0?' (banking wins)':' ('+m+' after banking)';}
+  return t;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+var BODY='<path class="pt" d="M12 25q-8-1-6-7q2-4 5-1"/><ellipse class="pb" cx="30" cy="27" rx="19" ry="12"/><ellipse class="pb" cx="50" cy="25" rx="9" ry="8.5"/><path class="pb" d="M45 19q-3-10 8-8q1 6-3 9z"/><ellipse class="pb" cx="60" cy="27.5" rx="5" ry="4.5"/><circle class="pd" cx="59" cy="26.5" r="1"/><circle class="pd" cx="61.8" cy="26.5" r="1"/><circle class="pd" cx="52.5" cy="22.5" r="1.6"/>';
+var LEGS=[17,23,37,43].map(function(x){return '<rect class="pb" x="'+x+'" y="34" width="5.5" height="13" rx="2"/><rect class="pd" x="'+x+'" y="44" width="5.5" height="3" rx="1"/>';}).join('');
+function onePig(k){
+  var inner=LEGS+BODY,t='translate(4,10)';
+  if(k==='R'||k==='L'){
+    inner=[19,26,36,43].map(function(x){return '<ellipse class="pb" cx="'+x+'" cy="37" rx="3" ry="2.2"/>';}).join('')+BODY+(k==='L'?'<circle class="pd" cx="30" cy="26" r="3.4"/>':'');
+    t='translate(4,19)';
+  }
+  if(k==='Z')t='translate(4,68) scale(1,-1)';
+  if(k==='S')t='translate(4,28) rotate(55 62 29)';
+  if(k==='J')t='translate(4,22) rotate(28 52 32)';
+  return '<g transform="'+t+'">'+inner+'</g>';
+}
+function fig(list,label){
+  var g='',i;
+  if(list==='O'){g='<g>'+onePig('T')+'</g><g transform="translate(34,0)">'+onePig('S')+'</g>';list=['x','x'];}
+  else if(list==='P'){g=onePig('T')+'<g transform="translate(14,-24) scale(.9)">'+onePig('T')+'</g>';list=['x'];}
+  else g=list.map(function(k,i){return '<g transform="translate('+(i*72)+',0)">'+onePig(k)+'</g>';}).join('');
+  var w=list.length*72;
+  return '<svg class="fig" viewBox="0 0 '+w+' 62" role="img" aria-label="'+label+'">'+g+'<line x1="0" y1="58" x2="'+w+'" y2="58" stroke="currentColor" stroke-width="1" opacity=".4"/></svg>';
+}
+function draw(){
+  save();
+  var h='';
+  var n=S.players.length;
+  if(S.winner!==null&&S.players[S.winner]){
+    h+='<div class="win" role="status">'+esc(S.players[S.winner].name)+' wins with '+S.players[S.winner].score+' points.</div>';
+  }
+  // setup
+  h+='<div class="card"><h2>Players</h2><div class="row"><input id="newname" placeholder="Player name" maxlength="24" aria-label="Player name" onkeydown="if(event.key===\'Enter\')addPlayer()"><button class="pri" onclick="addPlayer()">Add player</button></div>';
+  if(n){
+    h+='<div class="row" style="margin-top:10px">'+S.players.map(function(p,i){
+      return '<button class="warn" onclick="removePlayer('+i+')" aria-label="Remove '+esc(p.name)+'">Remove '+esc(p.name)+'</button>';
+    }).join('')+'</div>';
+  }
+  h+='</div>';
+  if(n<2){
+    h+='<div class="card">Add at least two players to start scoring.</div>';
+  }else{
+    h+='<div class="players">'+S.players.map(function(p,i){
+      return '<div class="pl'+(i===S.cur&&S.winner===null?' cur':'')+(p.out?' out':'')+'"><div class="n">'+esc(p.name)+'</div><div class="s">'+p.score+'</div><div class="bar"><i style="width:'+Math.min(100,p.score)+'%"></i></div><div class="need">'+needTxt(p,i)+'</div><div class="tag">'+(p.out?'Out (Piggyback)':i===S.cur&&S.winner===null?'Rolling now':'Waiting')+'</div></div>';
+    }).join('')+'</div>';
+    var p=S.players[S.cur],r=evalRoll(S.ui.a,S.ui.b);
+    var pr=S.ui.hogOn?evalRoll(S.ui.pa,S.ui.pb):null;
+    var predBad=S.ui.hogOn&&(!pr||pr.out||S.ui.caller===S.cur);
+    h+='<div class="card" style="margin-top:14px"><h2>'+esc(p.name)+'’s turn</h2>';
+    h+='<div class="row" style="justify-content:space-between"><div><div class="tag">Turn total, not yet banked</div><div class="turn">'+S.turn+'</div></div><div class="tag">Banking gives '+(p.score+S.turn)+' total</div></div>';
+    h+='<h2 style="margin-top:14px">Pig 1</h2>'+chips('a')+'<h2>Pig 2</h2>'+chips('b');
+    h+='<div class="read" aria-live="polite">'+(r?esc(r.name)+': '+(r.out?'turn ends with 0':'+'+r.pts):'Pick how each pig landed.')+'</div>';
+    h+='<details'+(S.ui.hogOn?' open':'')+' style="margin:10px 0"><summary onclick="event.preventDefault();S.ui.hogOn=!S.ui.hogOn;draw()">Hog Call (optional rule)'+(S.ui.hogOn?': on':'')+'</summary>';
+    if(S.ui.hogOn){
+      h+='<p class="tag">Before the roll, another player with at least 20 points predicts it. Pig Out, Oinker and Piggyback can’t be predicted.</p>';
+      h+='<label>Caller <select onchange="S.ui.caller=+this.value;draw()">'+S.players.map(function(q,i){
+        return '<option value="'+i+'"'+(i===S.ui.caller?' selected':'')+(i===S.cur||q.out||q.score<20?' disabled':'')+'>'+esc(q.name)+' ('+q.score+')</option>';
+      }).join('')+'</select></label>';
+      h+='<h2 style="margin-top:10px">Predicted pig 1</h2>'+chips('pa')+'<h2>Predicted pig 2</h2>'+chips('pb');
+      h+='<div class="read">'+(pr?(pr.out?'Pig Out can’t be called.':esc(pr.name)):'Pick the prediction.')+'</div>';
+    }
+    h+='</details>';
+    h+='<div class="row"><button class="pri" onclick="addRoll()"'+(!r||predBad||S.winner!==null?' disabled':'')+'>Add roll</button>';
+    h+='<button class="pri" onclick="bank()"'+(S.turn<=0||S.winner!==null?' disabled':'')+'>Bank '+S.turn+'</button>';
+    h+='<button class="warn" onclick="oinker()"'+(S.winner!==null?' disabled':'')+'>Oinker</button>';
+    h+='<button class="warn" onclick="piggyback()"'+(S.winner!==null?' disabled':'')+'>Piggyback</button></div>';
+    h+='<p class="tag"><b>Pig Out:</b> the pigs land on opposite sides, one on its right side (no dot) and one on its left side (dot showing). You score 0 for the turn and it ends. The app detects this automatically when you add the roll.</p><p class="tag"><b>Oinker:</b> the pigs land touching each other, in any position. You lose every point you have banked in the whole game, dropping back to 0, and your turn ends. Tap Oinker when it happens.</p><p class="tag"><b>Piggyback:</b> one pig lands standing on top of the other, an unnatural position. You are out of the game for good. Tap Piggyback when it happens.</p></div>';
+  }
+  // sheet
+  if(n&&S.players.some(function(q){return q.log.length;})){
+    var max=Math.max.apply(null,S.players.map(function(q){return q.log.length;}));
+    h+='<div class="card"><h2>Score pad</h2><div class="scroll"><table><thead><tr>'+S.players.map(function(q){return '<th>'+esc(q.name)+'</th>';}).join('')+'</tr></thead><tbody>';
+    for(var i=0;i<max;i++){
+      h+='<tr>'+S.players.map(function(q){
+        var e=q.log[i];if(!e)return '<td></td>';
+        var cls=e.k==='oink'||(e.d&&e.d[0]==='-')?'neg':(e.d&&e.d[0]==='+'?'pos':'');
+        return '<td><b class="'+cls+'">'+esc(e.d)+'</b> = '+e.s+'<small>'+esc(e.t)+'</small></td>';
+      }).join('')+'</tr>';
+    }
+    h+='</tbody></table></div></div>';
+  }
+  h+='<div class="row" style="margin-bottom:14px"><button onclick="undo()"'+(S.hist.length?'':' disabled')+'>Undo last action</button>';
+  if(n)h+='<button class="warn" onclick="resetGame()">'+(armed?'Tap again to reset scores':'New game, same players')+'</button>';
+  h+='</div>';
+  // reference
+  h+='<details class="card"><summary>Scoring reference</summary><div class="scroll"><table class="ref"><tbody>'+
+   [['Pig Out (opposite sides)','0, turn ends',['R','L']],['Sider (same side)','1',['L','L']],['Trotter','5',['T','R']],['Razorback','5',['Z','R']],['Snouter','10',['S','R']],['Leaning Jowler','15',['J','R']],['Double Trotter','20',['T','T']],['Double Razorback','20',['Z','Z']],['Double Snouter','40',['S','S']],['Double Leaning Jowler','60',['J','J']],['Mixed Combo (example: Trotter + Snouter)','Add each pig’s score',['T','S']],['Oinker (pigs touch)','Lose all game points','O'],['Piggyback','Out of the game','P']].map(function(r){return '<tr><td>'+fig(r[2],r[0])+'</td><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>';}).join('')+
+   '</tbody></table></div><p class="tag">Hog Call: a correct prediction earns the caller double the roll’s points, and the roller loses that same amount. A wrong one costs the caller double, and the roller gains that same amount. No score drops below 0. Pig pictures are simple illustrations, not the official artwork. A pig with a dot on its flank is on its left side.</p></details>';
+  document.getElementById('app').innerHTML=h;
+}
+load();draw();
+</script>
+</body>
+</html>
